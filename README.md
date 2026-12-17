@@ -59,19 +59,51 @@ DJI M30T, Its infrared camera operates within a spectral range of 8-14µm. The o
 ## 🚀 Usage
 
 ### Environment Setup
-```python
+Use Python 3.11 and set `CUDA_HOME` to your CUDA toolkit directory.
+
+```bash
 pip install -r requirement.txt
+mkdir -p vendor/Vim
+curl -fL https://github.com/hustvl/Vim/archive/dd0358ad1e42701f22afbefa0717cc8825cf9f45.tar.gz \
+    | tar -xz --strip-components=1 -C vendor/Vim
+bash build_extensions.sh
 ```
 
+Training and inference use `cuda:0` by default. To select another GPU, set `CUDA_VISIBLE_DEVICES`.
+
+### Pretrained Models
+
+<div align="center">
+
+[![Google Drive](https://img.shields.io/badge/Google%20Drive-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/drive/folders/1Phz2CMzWu38dyvyPQU0ZOEFF7i8bMnFN)
+[![Baidu Yun](https://img.shields.io/badge/Baidu%20Yun-2932E1?style=for-the-badge&logo=baidu&logoColor=white)](https://pan.baidu.com/s/1Tef67YP5Vp78hyOraboI9g?pwd=fsdf)
+
+</div>
+
+Download the contents of `fsdiff-weight` to `model/weight/` (Baidu extraction code `fsdf`). All three scales share the same DA-CLIP encoder.
+
+| Model | Weight Path |
+|---|---|
+| DA-CLIP | `model/weight/daclip.pt` |
+| FS-Diff ×2 | `model/weight/x2/best.pt` |
+| FS-Diff ×4 | `model/weight/x4/best.pt` |
+| FS-Diff ×8 | `model/weight/x8/best.pt` |
+
 ### infer
-```python
-# run the script
-python infer.py -c [config file]
+```bash
+python infer.py --scale 4 --mode both-lr --native-inputs \
+    --ir examples/ir.png --vi examples/vi.png \
+    --output outputs/result.png
 ```
+
+Omit `--native-inputs` for low-resolution inputs.
+
 ### train
-```python
-# run the script
-python sr.py -p train -c [config file] -enable_wandb -log_eval
+Training requires only the DA-CLIP weights. Place aligned infrared, visible and fused target images with matching filenames in `dataset/ir/`, `dataset/vi/` and `dataset/target/`, respectively.
+
+```bash
+python sr.py --scale 4 --data dataset \
+    --steps 10000 --run outputs/train-x4
 ```
 
 ## 🎓 Citation

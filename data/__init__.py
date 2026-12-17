@@ -1,41 +1,28 @@
-'''create dataset and dataloader'''
-import logging
-from re import split
-import torch.utils.data
+from __future__ import annotations
+
+import hashlib
+
+import numpy as np
+from PIL import Image
+
+PATCH = 128
+SCALES = (2, 4, 8)
+MODES = ("both-lr", "ir-lr", "vi-lr")
+BICUBIC = Image.Resampling.BICUBIC
 
 
-def create_dataloader(dataset, dataset_opt, phase):
-    '''create dataloader '''
-    if phase == 'train':
-        return torch.utils.data.DataLoader(
-            dataset,
-            batch_size=dataset_opt['batch_size'],
-            shuffle=dataset_opt['use_shuffle'],
-            num_workers=dataset_opt['num_workers'],
-            pin_memory=True)
-    elif phase == 'val':
-        return torch.utils.data.DataLoader(
-            dataset, batch_size=1, shuffle=False, num_workers=1, pin_memory=True)
-    else:
-        raise NotImplementedError(
-            'Dataloader [{:s}] is not found.'.format(phase))
+def stable_seed(*parts):
+    return int.from_bytes(hashlib.blake2b("|".join(map(str, parts)).encode(), digest_size=8).digest(), "big")
 
 
-def create_dataset(dataset_opt, phase):
-    '''create dataset'''
-    mode = dataset_opt['mode']
-    from data.LRHR_Fusion_dataset import LRHRDataset as D
-    dataset = D(dataroot=dataset_opt['dataroot'],
-                datatype=dataset_opt['datatype'],
-                l_resolution=dataset_opt['l_resolution'],
-                r_resolution=dataset_opt['r_resolution'],
-                split=phase,
-                data_len=dataset_opt['data_len'],
-                need_LR=(mode == 'LRHR'),
-                csv_file_path=dataset_opt['csv_file'],
-                clip_path=dataset_opt['clip_path']
-                )
-    logger = logging.getLogger('base')
-    logger.info('Dataset [{:s} - {:s}] is created.'.format(dataset.__class__.__name__,
-                                                           dataset_opt['name']))
-    return dataset
+def open_image(path, mode):
+    with Image.open(path) as img:
+        return img.convert(mode)
+
+
+def chw(im):
+    return np.array(im.convert("RGB"), dtype=np.uint8).transpose(2, 0, 1).copy()
+
+
+def clip_chw(im):
+    return chw(im.resize((224, 224), BICUBIC))
